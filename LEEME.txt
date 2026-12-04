@@ -1,0 +1,47 @@
+FRAME STUDIO - Version inicial 0.1 / Windows x64
+
+INICIAR
+Extrae la carpeta completa y haz doble clic en INICIAR.bat.
+Se abrira el navegador en http://127.0.0.1:8010.
+No requiere instalar Python ni Node, cuenta ni conexion a internet.
+Conserva abierta la ventana de la aplicacion. Para salir, cierrala.
+
+PRIMERA VERSION FUNCIONAL
+- Carga videos MP4, MOV, MKV, WEBM, AVI, MXF y M4V compatibles con FFmpeg.
+- Maximo 120 segundos y 1 GB por archivo.
+- Preparacion automatica de una vista H.264 compatible con el navegador.
+- Comparador original/resultado y reproduccion con audio.
+- Reencuadre original, 16:9, 9:16 y 1:1; recorte por focal equivalente.
+- Exposicion, contraste, saturacion, nitidez y reduccion de ruido.
+- Mascaras solidas manuales y fijas durante todo el clip.
+- Exportacion del clip completo a MP4 H.264/AAC, FPS constantes.
+- HDR HLG/PQ se convierte a SDR en esta version.
+- Exportacion cancelable, conservacion del original y recuperacion del ultimo material.
+
+LIMITES IMPORTANTES
+La seleccion de focal es un recorte digital. La perspectiva no cambia y
+no se recupera detalle inexistente. Indica la focal de origen manualmente.
+No hay deteccion ni seguimiento automatico de rostros o matriculas.
+Las mascaras requieren comprobar la cobertura durante todo el video.
+En reproduccion se muestra una vista rapida aproximada; al pausar se calcula
+el fotograma con los filtros reales de exportacion. El original del visor
+es una copia de previsualizacion; el procesamiento final usa el archivo original.
+No hay pestaña Revision, clonacion de color desde referencias ni generacion IA.
+El procesamiento utiliza CPU; no se promete velocidad en tiempo real.
+Para HDR debe haber metadatos de color validos en el archivo de origen.
+
+ARCHIVOS
+Los originales, vistas y exportaciones se guardan en projects.
+Los archivos permanecen en el PC. Puedes borrar proyectos manualmente
+con la aplicacion cerrada. Las exportaciones se descargan tambien desde
+el boton Descargar MP4 al finalizar.
+
+PORTABILIDAD
+Copia toda esta carpeta a otro PC Windows x64 o a un disco externo.
+No ejecutes dentro del ZIP; extraelo primero en una carpeta con permisos
+de escritura. Un antivirus o las politicas del equipo pueden impedir ejecutar
+aplicaciones descargadas. Esta primera version no es un EXE firmado.
+
+TERCEROS
+Incluye Python y FFmpeg. Consulta runtime/python/LICENSE.txt y
+runtime/ffmpeg/ para sus licencias y referencias al codigo fuente.

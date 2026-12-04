@@ -1,0 +1,1 @@
+{"name":"frame-studio","version":"0.2.0","private":true,"scripts":{"build":"node build.mjs"},"engines":{"node":">=20"}}

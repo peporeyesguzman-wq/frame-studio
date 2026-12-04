@@ -1,0 +1,9 @@
+runtime/
+projects/
+__pycache__/
+*.pyc
+*.zip
+.vercel/
+node_modules/
+dist/
+logs/
