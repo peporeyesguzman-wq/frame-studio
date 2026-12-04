@@ -1,4 +1,4 @@
-FRAME STUDIO - Version inicial 0.1 / Windows x64
+FRAME STUDIO - Version inicial 0.2 / Windows x64
 
 INICIAR
 Extrae la carpeta completa y haz doble clic en INICIAR.bat.
@@ -13,7 +13,9 @@ PRIMERA VERSION FUNCIONAL
 - Comparador original/resultado y reproduccion con audio.
 - Reencuadre original, 16:9, 9:16 y 1:1; recorte por focal equivalente.
 - Exposicion, contraste, saturacion, nitidez y reduccion de ruido.
-- Mascaras solidas manuales y fijas durante todo el clip.
+- Desenfoque, mosaico y bloques solidos con intensidad ajustable.
+- Seguimiento automatico CSRT de las zonas que seleccionas manualmente.
+- Correccion desde el fotograma actual y avisos de perdida de seguimiento.
 - Exportacion del clip completo a MP4 H.264/AAC, FPS constantes.
 - HDR HLG/PQ se convierte a SDR en esta version.
 - Exportacion cancelable, conservacion del original y recuperacion del ultimo material.
@@ -21,12 +23,15 @@ PRIMERA VERSION FUNCIONAL
 LIMITES IMPORTANTES
 La seleccion de focal es un recorte digital. La perspectiva no cambia y
 no se recupera detalle inexistente. Indica la focal de origen manualmente.
-No hay deteccion ni seguimiento automatico de rostros o matriculas.
+El seguimiento automatico parte de una zona que dibujas sobre el video.
+No hay deteccion automatica inicial de rostros o matriculas.
+Los tramos perdidos deben corregirse o revisarse y confirmarse antes de exportar.
+Para seguir todo el video, dibuja la zona en el primer fotograma.
 Las mascaras requieren comprobar la cobertura durante todo el video.
 En reproduccion se muestra una vista rapida aproximada; al pausar se calcula
 el fotograma con los filtros reales de exportacion. El original del visor
 es una copia de previsualizacion; el procesamiento final usa el archivo original.
-No hay pestaña Revision, clonacion de color desde referencias ni generacion IA.
+No hay pestana Revision, clonacion de color desde referencias ni generacion IA.
 El procesamiento utiliza CPU; no se promete velocidad en tiempo real.
 Para HDR debe haber metadatos de color validos en el archivo de origen.
 
@@ -42,6 +47,10 @@ No ejecutes dentro del ZIP; extraelo primero en una carpeta con permisos
 de escritura. Un antivirus o las politicas del equipo pueden impedir ejecutar
 aplicaciones descargadas. Esta primera version no es un EXE firmado.
 
+VERSION WEB
+La publicacion en Vercel permite explorar la interfaz y abrir un MP4 local.
+El seguimiento CSRT y la exportacion completa funcionan en el paquete Windows.
+
 TERCEROS
-Incluye Python y FFmpeg. Consulta runtime/python/LICENSE.txt y
-runtime/ffmpeg/ para sus licencias y referencias al codigo fuente.
+Incluye Python, OpenCV, NumPy y FFmpeg. Consulta sus licencias en runtime.
+Mas detalles y fuentes en README.md.
