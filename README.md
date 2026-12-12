@@ -7,13 +7,15 @@ Aplicación de video portátil para Windows x64. Interfaz oscura con acentos dor
 - Preparación de una copia ligera para el navegador; exportación desde el original.
 - Reencuadre horizontal, vertical y cuadrado; recorte por focal equivalente de 16 a 300 mm según la focal de origen indicada manualmente.
 - Exposición, contraste, saturación, nitidez y reducción de ruido.
-- Zonas manuales de rostro o matrícula con desenfoque, mosaico y bloque sólido; intensidad ajustable.
-- Seguimiento automático CSRT de la región seleccionada. Posiciones interpoladas aplicadas al MP4 final, incluyendo desenfoque y mosaico en movimiento.
-- Corrección desde un fotograma, señalización de tramos perdidos y confirmación de revisión antes de exportar si existen pérdidas.
+- Detección automática de rostros y matrículas al cargar: analiza todos los fotogramas de la copia de video, incluyendo entradas tardías. Hasta 36 zonas, con aviso si se alcanza el límite.
+- Seguimiento con redetección y zonas manuales adicionales con CSRT. Desenfoque, mosaico y bloque sólido acompañan la trayectoria en el MP4 final.
+- Ajuste por fotogramas: arrastrar una máscara para moverla y su esquina para redimensionarla. La corrección puede limitarse a un fotograma o suavizarse alrededor de él; se guarda para la exportación.
+- Botones para avanzar o retroceder un fotograma, volver al original sin borrar el archivo y recuperar los ajustes anteriores.
+- Señalización de tramos perdidos y confirmación de revisión antes de exportar si existen pérdidas.
 - Exportación H.264/AAC con FPS constantes, progreso, cancelación y descarga.
 - HLG/PQ se convierte a SDR. Los archivos permanecen en el PC.
 
-El seguimiento sigue una zona que el usuario dibuja; **no es detección automática de personas o matrículas**. La confirmación del algoritmo no garantiza anonimización: revisa la cobertura completa. Si la selección comienza después del inicio, se señala el tramo previo sin analizar. Las focales simulan encuadres por recorte y no cambian la perspectiva ni recuperan detalle perdido.
+La detección utiliza YuNet para rostros y YOLOX para matrículas, sin identificar personas ni leer los caracteres. Puede omitir objetos pequeños, desenfocados o tapados y producir falsos positivos. Revisa la cobertura completa y corrige las trayectorias antes de compartir el video. Las zonas manuales se siguen desde el momento de selección hasta el final y se señala el tramo previo sin analizar. Las focales simulan encuadres por recorte y no cambian la perspectiva ni recuperan detalle perdido.
 
 ## Abrir el paquete portátil
 
@@ -25,6 +27,7 @@ Python 3.12, FFmpeg y FFprobe en PATH:
 
 ```powershell
 python -m pip install -r requirements.txt
+python descargar_modelos.py
 python server.py
 ```
 
@@ -38,8 +41,12 @@ Importar este repositorio en Vercel. `vercel.json` genera `dist/` con `npm run b
 
 ## Validación
 
+Probada la detección con fotografías reales de rostro y matrícula dentro de un clip de prueba: entrada tardía, desaparición y reaparición. Se verificaron en los píxeles del MP4 la posición corregida y las exportaciones de bloque y mosaico. En el navegador se comprobaron carga con detección, movimiento y tamaño por arrastre, restauración del original y recuperación de ajustes. El enlace compartido se probó sin cookies.
+
 Probados carga, vista procesada, solicitudes parciales para reproducción, MP4 con audio, dimensiones/FPS/duración, cancelación, rechazo de clips largos y coordenadas inválidas. El seguimiento se probó con un objeto texturado en movimiento y verificando píxeles del MP4 exportado: la máscara acompaña al objeto y abandona su posición inicial. También se probaron exportaciones con desenfoque y mosaico y bloqueo de exportación ante tramos sin confirmar. Estas pruebas sintéticas no reemplazan pruebas con material real de terreno.
 
 ## Dependencias
+
+Los modelos se incluyen en el ZIP; para ejecutar el código fuente, `descargar_modelos.py` los instala y verifica SHA-256. Procedencia, enlaces, hashes y licencias están en `modelos.json`. YuNet: MIT, OpenCV Zoo. YOLOX-tiny para matrículas: Apache-2.0, open-lpr. Sus avisos se conservan en `runtime/models/`. No se redistribuyen imágenes de entrenamiento.
 
 Python: PSF. OpenCV: Apache 2.0 y avisos incluidos en su distribución. NumPy: BSD. FFmpeg: licencia de la compilación distribuida; el paquete portátil conserva sus avisos. Fuentes y configuración de la compilación: https://www.gyan.dev/ffmpeg/builds/ y https://ffmpeg.org/download.html.

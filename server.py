@@ -11,6 +11,10 @@ try:
     import tracking
 except ImportError:
     tracking=None
+try:
+    import autodetect
+except ImportError:
+    autodetect=None
 DATA = ROOT / 'projects'
 DATA.mkdir(exist_ok=True)
 TOOLS = ROOT / 'runtime' / 'ffmpeg'
@@ -68,7 +72,7 @@ def filters(a, s, preview=False):
     if info['hdr']:
         f += ['zscale=t=linear:npl=100', 'format=gbrpf32le', 'zscale=p=bt709', 'tonemap=tonemap=hable:desat=0', 'zscale=t=bt709:m=bt709:r=tv', 'format=yuv420p']
     masks = s.get('masks', [])
-    if not isinstance(masks, list) or len(masks) > 12: raise ValueError('Máximo 12 máscaras.')
+    if not isinstance(masks, list) or len(masks) > 36: raise ValueError('Máximo 36 máscaras.')
     mode=s.get('privacyMode','block')
     if mode not in ('blur','mosaic','block'):raise ValueError('Tipo de censura inválido.')
     intensity=number(s,'intensity',75,20,100)
@@ -77,6 +81,9 @@ def filters(a, s, preview=False):
         if m.get('kind','face')=='face' and not s.get('protectFace',True):continue
         if m.get('kind')=='plate' and not s.get('protectPlate',True):continue
         track=load_track(a,m)
+        ranges=track.get('activeRanges') if track else None
+        if ranges and preview and not any(start<=float(s.get('time',0))<=end for start,end in ranges):continue
+        enabled=":enable='"+'+'.join(f'between(t,{start:.4f},{end:.4f})' for start,end in ranges)+"'" if ranges and not preview else ''
         if track:
             if not preview and track['lost'] and not s.get('confirmTrackingGaps',False):raise ValueError('Hay tramos sin seguimiento confirmado. Corrige las zonas o confirma su revisión antes de exportar.')
             m={**m,**tracking.at(track['points'],float(s.get('time',0)))}
@@ -97,10 +104,10 @@ def filters(a, s, preview=False):
                 commands.append(f'{t:.6f} {changes};')
             script=a['folder']/('cmd-'+uuid.uuid4().hex+'.txt');script.write_text('\n'.join(commands),encoding='ascii')
             f.append('sendcmd=f='+script.relative_to(ROOT).as_posix())
-            if mode=='block':f.append(f'drawbox@cover{idx}=x={px}:y={py}:w={pw}:h={ph}:color=black:t=fill')
+            if mode=='block':f.append(f'drawbox@cover{idx}=x={px}:y={py}:w={pw}:h={ph}:color=black:t=fill'+enabled)
             else:
                 effect=f'gblur=sigma={3+intensity*.6}:steps=3' if mode=='blur' else f'scale={max(1,int(pw/(4+intensity*.4)))}:{max(1,int(ph/(4+intensity*.4)))},scale={pw}:{ph}:flags=neighbor'
-                f.append(f'split[base{idx}][zone{idx}];[zone{idx}]crop@zone{idx}={pw}:{ph}:{px}:{py},{effect}[mask{idx}];[base{idx}][mask{idx}]overlay@cover{idx}={px}:{py}:shortest=1')
+                f.append(f'split[base{idx}][zone{idx}];[zone{idx}]crop@zone{idx}={pw}:{ph}:{px}:{py},{effect}[mask{idx}];[base{idx}][mask{idx}]overlay@cover{idx}={px}:{py}:shortest=1'+enabled)
         elif mode=='block':f.append(f'drawbox=x=iw*{x}:y=ih*{y}:w=iw*{mw}:h=ih*{mh}:color=black:t=fill')
         else:
             px=min(w-2,max(0,int(x*w)//2*2));py=min(h-2,max(0,int(y*h)//2*2))
@@ -137,6 +144,14 @@ def filters(a, s, preview=False):
     f += ['setsar=1', 'format=yuv420p']
     return ','.join(f)
 
+def detect_asset(a):
+    a.update(stage='Detectando rostros y matrículas',analysisProgress=0)
+    try:
+        if not autodetect or not autodetect.available():raise ValueError('Faltan modelos de detección automática en runtime/models.')
+        a['detection']=autodetect.scan(a)
+    except Exception as e:a['detection']=dict(status='error',error=str(e),masks=[])
+    a.update(status='ready',stage='Listo')
+
 def prepare(a):
     try:
         src = a['source']; dest = a['folder']/'preview.mp4'
@@ -150,7 +165,8 @@ def prepare(a):
             run([FFMPEG,'-y','-v','error','-i',str(dest),'-vf',f'fps={count},scale=160:90:force_original_aspect_ratio=decrease,pad=160:90:(ow-iw)/2:(oh-ih)/2,tile=10x1','-frames:v','1',str(a['folder']/'strip.jpg')],60)
             if a['info']['audio']:run([FFMPEG,'-y','-v','error','-i',str(dest),'-filter_complex','[0:a]aformat=channel_layouts=mono,showwavespic=s=1400x70:colors=0xad8139','-frames:v','1',str(a['folder']/'wave.png')],60)
         except Exception:pass
-        a.update(status='ready', preview=dest)
+        a.update(preview=dest)
+        detect_asset(a)
         (a['folder']/'asset.json').write_text(json.dumps({'id':a['id'],'name':a['name'],'source':src.name,'info':a['info']}),encoding='utf-8')
     except Exception as e:
         a.update(status='error', error=str(e))
@@ -223,7 +239,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             url=urlsplit(self.path);path=url.path
-            if path=='/api/health':return self.json(dict(app='FRAME STUDIO',ready=bool(FFMPEG and FFPROBE),tracking=bool(tracking),token=TOKEN,maxDuration=120))
+            if path=='/api/health':return self.json(dict(app='FRAME STUDIO',ready=bool(FFMPEG and FFPROBE),tracking=bool(tracking),autoDetection=bool(autodetect and autodetect.available()),token=TOKEN,maxDuration=120))
             if path.startswith('/api/track/'):
                 j=TRACKS.get(path.rsplit('/',1)[1])
                 if not j:return self.json({'error':'Seguimiento no encontrado.'},404)
@@ -231,7 +247,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith('/api/asset/'):
                 a=ASSETS.get(path.rsplit('/',1)[1])
                 if not a:return self.json({'error':'Video no encontrado.'},404)
-                return self.json({k:v for k,v in a.items() if k in ('id','name','status','info','error')})
+                return self.json({k:v for k,v in a.items() if k in ('id','name','status','info','error','detection','stage','analysisProgress')})
             if path.startswith('/api/job/'):
                 j=JOBS.get(path.rsplit('/',1)[1])
                 if not j:return self.json({'error':'Exportación no encontrada.'},404)
@@ -280,6 +296,48 @@ class Handler(BaseHTTPRequestHandler):
                 POOL.submit(prepare,a);return self.json({'id':uid},202)
             if length>65536:raise ValueError('Solicitud demasiado grande.')
             s=json.loads(self.rfile.read(length))
+            if path=='/api/detect':
+                a=ASSETS.get(s.get('asset'))
+                if not a or a['status']!='ready':raise ValueError('Carga un video y espera a que termine el análisis.')
+                a.update(status='preparing',stage='Detectando rostros y matrículas',analysisProgress=0)
+                POOL.submit(detect_asset,a);return self.json({'id':a['id']},202)
+            if path=='/api/correction':
+                a=ASSETS.get(s.get('asset'))
+                if not a or a['status']!='ready':raise ValueError('Carga un video primero.')
+                tid=s.get('track');record=load_track(a,{'track':tid})
+                if not record:raise ValueError('La zona necesita un seguimiento antes de corregir un fotograma.')
+                t=number(s,'time',0,0,a['info']['duration']);radius=number(s,'radius',.5,.015,5)
+                box={key:number(s,key,0,0,1) for key in ('x','y','w','h')}
+                if box['w']<=0 or box['h']<=0 or box['x']+box['w']>1.001 or box['y']+box['h']>1.001:raise ValueError('Zona fuera de la imagen.')
+                original=record.setdefault('basePoints',record['points'])
+                edits=[e for e in record.get('corrections',[]) if abs(e['t']-t)>.01]
+                edits.append(dict(t=t,radius=radius,**box));edits.sort(key=lambda e:e['t'])
+                if len(edits)>100:raise ValueError('Máximo 100 correcciones por zona.')
+                times={p['t'] for p in original}
+                for e in edits:
+                    times.update([max(0,e['t']-e['radius']),e['t'],min(a['info']['duration'],e['t']+e['radius'])])
+                points=[]
+                for moment in sorted(times):
+                    point=dict(tracking.at(original,moment));point['t']=moment
+                    nearby=[e for e in edits if abs(e['t']-moment)<=e['radius']]
+                    if nearby:
+                        e=min(nearby,key=lambda e:abs(e['t']-moment));base=tracking.at(original,e['t'])
+                        factor=max(0,1-abs(moment-e['t'])/e['radius'])
+                        for key in ('x','y','w','h'):point[key]+=factor*(e[key]-base[key])
+                        point['x']=max(0,min(.999,point['x']));point['y']=max(0,min(.999,point['y']))
+                        point['w']=max(.001,min(1-point['x'],point['w']));point['h']=max(.001,min(1-point['y'],point['h']))
+                    points.append(point)
+                ranges=record.get('activeRanges')
+                if ranges:
+                    ranges.append([max(0,t-radius),min(a['info']['duration'],t+radius)])
+                    merged=[]
+                    for start,end in sorted(ranges):
+                        if merged and start<=merged[-1][1]:merged[-1][1]=max(end,merged[-1][1])
+                        else:merged.append([start,end])
+                    record['activeRanges']=merged
+                record.update(points=points,corrections=edits)
+                (a['folder']/('track-'+tid+'.json')).write_text(json.dumps(record),encoding='utf-8')
+                return self.json({k:v for k,v in record.items() if k!='basePoints'})
             if path=='/api/track':
                 if not tracking:raise ValueError('Falta OpenCV en el motor local.')
                 a=ASSETS.get(s.get('asset'))
@@ -324,7 +382,9 @@ def restore():
         try:
             meta=json.loads(p.read_text(encoding='utf-8'));folder=p.parent
             if not (folder/meta['source']).is_file() or not (folder/'preview.mp4').is_file():continue
-            ASSETS[meta['id']]=dict(id=meta['id'],name=meta['name'],info=meta['info'],folder=folder,source=folder/meta['source'],preview=folder/'preview.mp4',status='ready')
+            a=dict(id=meta['id'],name=meta['name'],info=meta['info'],folder=folder,source=folder/meta['source'],preview=folder/'preview.mp4',status='ready')
+            if (folder/'detection.json').is_file():a['detection']=json.loads((folder/'detection.json').read_text(encoding='utf-8'))
+            ASSETS[meta['id']]=a
         except (ValueError,KeyError,OSError):pass
 
 if __name__=='__main__':

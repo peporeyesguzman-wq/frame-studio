@@ -1,4 +1,4 @@
-FRAME STUDIO - Version inicial 0.2 / Windows x64
+FRAME STUDIO - Version inicial 0.3 / Windows x64
 
 INICIAR
 Extrae la carpeta completa y haz doble clic en INICIAR.bat.
@@ -14,8 +14,12 @@ PRIMERA VERSION FUNCIONAL
 - Reencuadre original, 16:9, 9:16 y 1:1; recorte por focal equivalente.
 - Exposicion, contraste, saturacion, nitidez y reduccion de ruido.
 - Desenfoque, mosaico y bloques solidos con intensidad ajustable.
-- Seguimiento automatico CSRT de las zonas que seleccionas manualmente.
-- Correccion desde el fotograma actual y avisos de perdida de seguimiento.
+- Deteccion automatica de rostros y matriculas al cargar el video completo.
+- Redeteccion por fotograma, seguimiento y zonas manuales adicionales con CSRT.
+- Mover o cambiar el tamano del mosaico, desenfoque o bloque por fotograma.
+- Suavizar una correccion alrededor del instante seleccionado.
+- Volver al original y recuperar los ajustes anteriores.
+- Avisos de perdida de seguimiento.
 - Exportacion del clip completo a MP4 H.264/AAC, FPS constantes.
 - HDR HLG/PQ se convierte a SDR en esta version.
 - Exportacion cancelable, conservacion del original y recuperacion del ultimo material.
@@ -23,11 +27,14 @@ PRIMERA VERSION FUNCIONAL
 LIMITES IMPORTANTES
 La seleccion de focal es un recorte digital. La perspectiva no cambia y
 no se recupera detalle inexistente. Indica la focal de origen manualmente.
-El seguimiento automatico parte de una zona que dibujas sobre el video.
-No hay deteccion automatica inicial de rostros o matriculas.
+La deteccion analiza todos los fotogramas de la copia de video y admite
+hasta 36 zonas. Puede omitir objetos o detectar zonas equivocadas.
 Los tramos perdidos deben corregirse o revisarse y confirmarse antes de exportar.
-Para seguir todo el video, dibuja la zona en el primer fotograma.
 Las mascaras requieren comprobar la cobertura durante todo el video.
+En Proteger, elige Ajustar fotograma en una zona. Arrastrala para moverla
+o arrastra la esquina inferior derecha para cambiar su tamano. Usa los
+botones de un fotograma para precisar el instante y el selector Alcance
+para limitar o suavizar la correccion. Se guarda al soltar y se exporta.
 En reproduccion se muestra una vista rapida aproximada; al pausar se calcula
 el fotograma con los filtros reales de exportacion. El original del visor
 es una copia de previsualizacion; el procesamiento final usa el archivo original.
@@ -52,5 +59,6 @@ La publicacion en Vercel permite explorar la interfaz y abrir un MP4 local.
 El seguimiento CSRT y la exportacion completa funcionan en el paquete Windows.
 
 TERCEROS
-Incluye Python, OpenCV, NumPy y FFmpeg. Consulta sus licencias en runtime.
+Incluye Python, OpenCV, NumPy, FFmpeg y los modelos YuNet y YOLOX.
+Consulta sus licencias en runtime y la procedencia en modelos.json.
 Mas detalles y fuentes en README.md.

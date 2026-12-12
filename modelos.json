@@ -1,0 +1,20 @@
+{
+  "models": [
+    {
+      "file": "face_detection_yunet_2023mar.onnx",
+      "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+      "source": "https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet",
+      "license": "MIT",
+      "notices": ["YUNET_LICENSE.txt"]
+    },
+    {
+      "file": "plate_yolox_tiny_640.onnx",
+      "url": "https://huggingface.co/faisalthaheem/open-lpr-models/resolve/main/onnx/plate_yolox_tiny_640.onnx",
+      "sha256": "e5350bb2152eb44fa129b2438d1e39bbbf3c27accfe51cd893ce6e17d028d0b9",
+      "source": "https://huggingface.co/faisalthaheem/open-lpr-models",
+      "license": "Apache-2.0",
+      "notices": ["PLATE_LICENSE.txt", "PLATE_NOTICE.txt"]
+    }
+  ]
+}
